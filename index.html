@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permintaan Maaf ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#0f1226;--deep:#1b1f45;--gold:#ffd479;--lilac:#b9a7ff;--cream:#fff6e0;
+        --ui:'Fredoka',system-ui,sans-serif;--hand:'Caveat','Segoe Script',cursive}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:radial-gradient(ellipse at 50% 120%,var(--deep),var(--night) 70%);color:var(--cream);font:18px/1.5 var(--ui);overflow:hidden}
+  #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  .screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+  .screen.on{display:flex}
+  h1{font:700 clamp(44px,12vw,84px)/1 var(--hand);color:var(--gold);margin:0 0 8px}
+  .sub{max-width:28ch;margin:0 0 32px;color:var(--lilac)}
+  .btn{font:600 18px var(--ui);background:var(--gold);color:var(--night);border:0;border-radius:999px;padding:14px 30px;cursor:pointer}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:focus-visible,.star:focus-visible,#mus:focus-visible{outline:3px solid var(--lilac);outline-offset:4px}
+  #mus{position:fixed;top:14px;right:14px;z-index:5;font:600 13px var(--ui);background:transparent;color:var(--cream);border:1.5px solid var(--lilac);border-radius:999px;padding:7px 14px;cursor:pointer}
+  #hud{position:fixed;top:18px;left:0;right:0;text-align:center;z-index:2;color:var(--lilac);font-size:15px;pointer-events:none}
+  #field{position:fixed;inset:60px 0 0;z-index:2}
+  .star{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;background:none;font-size:46px;line-height:64px;cursor:pointer;color:var(--gold);filter:drop-shadow(0 0 10px var(--gold));animation:float 3.2s ease-in-out infinite}
+  .star.got{color:var(--lilac);filter:none;opacity:.45;animation:none;cursor:default}
+  @keyframes float{50%{transform:translateY(-10px)}}
+  #card{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(15,18,38,.78)}
+  #card.on{display:flex}
+  .paper{background:var(--cream);color:var(--night);border-radius:18px;padding:28px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 40px rgba(255,212,121,.25)}
+  .paper .n{font-size:14px;color:#7a6cb8;margin:0 0 8px}
+  .paper p.t{font:700 30px/1.2 var(--hand);margin:0 0 20px}
+  .letter{background:var(--cream);color:var(--night);border-radius:6px;max-width:460px;width:100%;padding:30px 28px;text-align:left;font:500 25px/1.35 var(--hand);max-height:78vh;overflow:auto;box-shadow:0 0 50px rgba(185,167,255,.3)}
+  .letter p{margin:0 0 12px}
+  .letter .to{font-weight:700;font-size:30px}
+  #reply{margin-top:20px;color:var(--gold);font:700 28px var(--hand);min-height:1.4em}
+  @media (prefers-reduced-motion:reduce){.star{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<button id="mus" type="button" aria-pressed="false">Musik: off</button>
+
+<section id="s-start" class="screen on">
+  <h1>Permintaan Maaf</h1>
+  <p class="sub" id="intro"></p>
+  <button class="btn" id="go" type="button">Mulai misi</button>
+</section>
+
+<section id="s-play" class="screen">
+  <div id="hud">Bintang terkumpul: <span id="cnt">0</span>/5</div>
+  <div id="field"></div>
+</section>
+
+<section id="s-end" class="screen">
+  <div class="letter" id="letter"></div>
+  <button class="btn" id="love" type="button" style="margin-top:20px">Balas dengan ❤️</button>
+  <div id="reply" role="status" aria-live="polite"></div>
+</section>
+
+<div id="card" role="dialog" aria-modal="true" aria-label="Alasan">
+  <div class="paper">
+    <p class="n" id="cn"></p>
+    <p class="t" id="ct"></p>
+    <button class="btn" id="keep" type="button">Simpan bintang ini</button>
+  </div>
+</div>
+
+<script>
+// ===== EDIT DI SINI =====
+var NAMA = "Larasati Shafa Hanifah";   // nama / panggilan dia
+var PENGIRIM = "Maman";                 // nama kamu
+var PENUTUP = "Maman yang berjuang berubah";  // tulisan setelah "Dari"
+var ALASAN = [                  // 5 alasan aku butuh maafmu
+  "Senyummu bikin hariku langsung ringan.",
+  "Yayas selalu ada, bahkan di hari yang berat.",
+  "Yayas sabar sama aku, dan kamu selalu support Maman.",
+  "Yayas selalu jadi orang yang pertama negur Maman dan selalu memperbaiki Maman.",
+  "Bareng kamu, hal biasa terasa istimewa."
+];
+var SURAT = [                   // isi surat akhir, satu item = satu paragraf
+  "Dari semua kesalahanku yang sudah berlalu, Maman selalu meminta maaf dan akan menerima semua konsekuensinya.",
+  "Terima kasih sudah jadi segalanya untuk Maman.",
+  "Aku sayang kamu, hari ini dan seterusnya."
+];
+// ========================
+
+var $ = function(id){ return document.getElementById(id); };
+$("intro").textContent = "Ada 5 bintang yang aku sembunyikan buat " + NAMA + ". Temukan semuanya ya.";
+
+// ---- langit berbintang ----
+var cv = $("sky"), cx = cv.getContext("2d"), dots = [];
+function size(){ cv.width = innerWidth; cv.height = innerHeight;
+  dots = []; for (var i=0;i<110;i++) dots.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.4+.3,p:Math.random()*6}); }
+addEventListener("resize", size); size();
+var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function draw(t){
+  cx.clearRect(0,0,cv.width,cv.height);
+  dots.forEach(function(d){ cx.globalAlpha = calm ? .7 : .35 + .5*Math.abs(Math.sin(t/1200 + d.p));
+    cx.fillStyle = "#fff6e0"; cx.beginPath(); cx.arc(d.x,d.y,d.r,0,6.3); cx.fill(); });
+  if (!calm) requestAnimationFrame(draw);
+})(0);
+
+// ---- musik (dibuat langsung di browser, tanpa file) ----
+var ac, playing = false, timer, step = 0;
+var notes = [523.25,659.25,783.99,880,783.99,659.25,587.33,659.25]; // pentatonik lembut
+function tone(f){ var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+  var n = ac.currentTime; g.gain.setValueAtTime(0,n); g.gain.linearRampToValueAtTime(.08,n+.03);
+  g.gain.exponentialRampToValueAtTime(.0001,n+1.2); o.start(n); o.stop(n+1.3); }
+function music(on){
+  if (on){ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
+    timer = setInterval(function(){ tone(notes[step++ % notes.length]); if (step % 8 === 0) tone(261.63); }, 520); }
+  else clearInterval(timer);
+  playing = on; $("mus").textContent = "Musik: " + (on ? "on" : "off"); $("mus").setAttribute("aria-pressed", on);
+}
+$("mus").onclick = function(){ music(!playing); };
+
+// ---- alur ----
+function show(id){ document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); }); $(id).classList.add("on"); }
+var got = 0, current = null;
+var spots = [[20,22],[74,18],[48,45],[22,70],[76,68]];
+$("go").onclick = function(){
+  if (!playing) music(true);
+  show("s-play");
+  ALASAN.slice(0,5).forEach(function(txt,i){
+    var b = document.createElement("button");
+    b.className = "star"; b.type = "button"; b.textContent = "★";
+    b.setAttribute("aria-label","Bintang " + (i+1));
+    b.style.left = spots[i][0] + "%"; b.style.top = spots[i][1] + "%";
+    b.onclick = function(){ if (b.classList.contains("got")) return; current = b;
+      $("cn").textContent = "Alasan " + (i+1) + " dari 5"; $("ct").textContent = txt;
+      $("card").classList.add("on"); $("keep").focus(); };
+    $("field").appendChild(b);
+  });
+};
+$("keep").onclick = function(){
+  current.classList.add("got"); got++; $("cnt").textContent = got; $("card").classList.remove("on");
+  if (got === 5) setTimeout(finish, 500);
+};
+function finish(){
+  var h = '<p class="to">Untuk ' + NAMA + ',</p>';
+  SURAT.forEach(function(p){ var d = document.createElement("p"); d.textContent = p; h += d.outerHTML; });
+  var sg = document.createElement("p"); sg.textContent = "Dari " + PENUTUP + " ❤️"; h += sg.outerHTML;
+  $("letter").innerHTML = h; show("s-end");
+}
+$("love").onclick = function(){ $("reply").textContent = "Terkirim ke hatiku. Terima kasih, " + NAMA + " ✨"; };
+</script>
+</body>
+</html>
